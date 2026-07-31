@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShadowRecon | External Attack Surface Intelligence - ShadowVector</title>
+  
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-base: #07090e;
+      --bg-surface: #0e131f;
+      --bg-card: #141b2d;
+      --bg-card-hover: #1a243b;
+      --bg-glass: rgba(18, 26, 43, 0.75);
+      
+      --border-color: rgba(0, 242, 254, 0.12);
+      --border-focus: rgba(0, 242, 254, 0.4);
+      --border-glow: rgba(0, 242, 254, 0.25);
+      
+      --accent-cyan: #00f2fe;
+      --accent-blue: #3b82f6;
+      --accent-neon: #00d2ff;
+      --accent-purple: #8b5cf6;
+      
+      --status-critical: #ef4444;
+      --status-high: #f97316;
+      --status-medium: #f59e0b;
+      --status-low: #10b981;
+      --status-info: #06b6d4;
+      
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      --sidebar-width: 250px;
+      --header-height: 64px;
+      --shadow-glow: 0 0 25px rgba(0, 242, 254, 0.15);
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-normal: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Light Theme Overrides */
+    [data-theme="light"] {
+      --bg-base: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-card: #f1f5f9;
+      --bg-card-hover: #e2e8f0;
+      --bg-glass: rgba(255, 255, 255, 0.85);
+      --border-color: rgba(15, 23, 42, 0.12);
+      --border-focus: rgba(2, 132, 199, 0.4);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --shadow-glow: 0 0 25px rgba(2, 132, 199, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      line-height: 1.5;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 242, 254, 0.2);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 242, 254, 0.4);
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      transition: transform var(--transition-normal);
+    }
+
+    .brand-container {
+      height: var(--header-height);
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+      background: linear-gradient(90deg, rgba(0,242,254,0.05) 0%, transparent 100%);
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px rgba(0, 242, 254, 0.4);
+    }
+
+    .brand-logo svg {
+      width: 20px;
+      height: 20px;
+      fill: #000;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fff, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tagline {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .nav-list {
+      list-style: none;
+      padding: 1rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .nav-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0.75rem 0.75rem 0.25rem 0.75rem;
+    }
+
+    .nav-item a {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.65rem 0.85rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all var(--transition-fast);
+      position: relative;
+    }
+
+    .nav-item a:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-item.active a {
+      color: var(--accent-cyan);
+      background: rgba(0, 242, 254, 0.08);
+      font-weight: 600;
+      border: 1px solid rgba(0, 242, 254, 0.2);
+      box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.05);
+    }
+
+    .nav-item.active a::before {
+      content: '';
+      position: absolute;
+      left: -0.75rem;
+      top: 20%;
+      bottom: 20%;
+      width: 3px;
+      background: var(--accent-cyan);
+      border-radius: 0 4px 4px 0;
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .nav-icon {
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-icon svg {
+      width: 100%;
+      height: 100%;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .system-status {
+      padding: 1rem;
+      margin: 0.75rem;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--status-low);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--status-low);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--status-low);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .app-container {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-header {
+      height: var(--header-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .global-search {
+      position: relative;
+      width: 320px;
+    }
+
+    .global-search input {
+      width: 100%;
+      padding: 0.5rem 0.85rem 0.5rem 2.25rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      outline: none;
+      transition: all var(--transition-fast);
+    }
+
+    .global-search input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px rgba(0, 242, 254, 0.15);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-dim);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      color: var(--text-main);
+      border-color: var(--border-focus);
+      background: var(--bg-card-hover);
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 8px;
+      height: 8px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--accent-cyan);
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-left: 0.75rem;
+      border-left: 1px solid var(--border-color);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #fff;
+      border: 1px solid var(--border-color);
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .user-role {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+
+    .main-content {
+      padding: 1.5rem;
+      flex: 1;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn var(--transition-normal);
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-title-bar {
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .page-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Metric Cards Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: all var(--transition-fast);
+      box-shadow: var(--shadow-card);
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-focus);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .metric-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .metric-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+    }
+
+    .metric-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      margin-bottom: 0.35rem;
+    }
+
+    .metric-footer {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    .trend-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.7rem;
+    }
+
+    .trend-up {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--status-critical);
+    }
+
+    .trend-down {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--status-low);
+    }
+
+    .trend-neutral {
+      background: rgba(100, 116, 139, 0.15);
+      color: var(--text-dim);
+    }
+
+    .recon-search-panel {
+      background: linear-gradient(135deg, rgba(20, 27, 45, 0.9), rgba(14, 19, 31, 0.95));
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    .recon-search-panel::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at center, rgba(0, 242, 254, 0.05) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .search-panel-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-panel-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .search-panel-desc {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .recon-input-group {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      gap: 0.75rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .recon-input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    .recon-input {
+      width: 100%;
+      padding: 0.9rem 1.25rem 0.9rem 2.8rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      outline: none;
+      transition: all var(--transition-fast);
+    }
+
+    .recon-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 20px rgba(0, 242, 254, 0.2);
+    }
+
+    .target-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent-cyan);
+      width: 18px;
+      height: 18px;
+    }
+
+    .btn-primary {
+      padding: 0.9rem 1.75rem;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      border: none;
+      border-radius: 10px;
+      color: #000;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all var(--transition-fast);
+      box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 242, 254, 0.5);
+      filter: brightness(1.1);
+    }
+
+    .quick-targets {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    .target-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .target-chip:hover {
+      color: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      background: rgba(0, 242, 254, 0.08);
+    }
+
+    /* Terminal Console Panel */
+    .terminal-card {
+      background: #05080f;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .terminal-header {
+      background: #0b0f19;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .terminal-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-red { background: #ef4444; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-green { background: #10b981; }
+
+    .terminal-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .terminal-body {
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #38bdf8;
+      height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .log-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      line-height: 1.4;
+    }
+
+    .log-time {
+      color: var(--text-dim);
+      font-size: 0.75rem;
+    }
+
+    .log-prefix { color: var(--accent-cyan); font-weight: 700; }
+    .log-info { color: #93c5fd; }
+    .log-success { color: var(--status-low); }
+    .log-warning { color: var(--status-medium); }
+    .log-error { color: var(--status-critical); }
+
+    .progress-bar-container {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      width: 100%;
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      transition: width 0.3s ease;
+      box-shadow: 0 0 10px var(--accent-cyan);
+    }
+
+    .graph-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      position: relative;
+    }
+
+    .card-header-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .canvas-container {
+      width: 100%;
+      height: 380px;
+      background: #060911;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #attackSurfaceCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .graph-legend {
+      position: absolute;
+      bottom: 1rem;
+      left: 1rem;
+      background: rgba(14, 19, 31, 0.85);
+      backdrop-filter: blur(6px);
+      padding: 0.5rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      gap: 0.8rem;
+      font-size: 0.7rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .legend-color {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .table-toolbar {
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      flex-wrap: wrap;
+    }
+
+    .table-search {
+      width: 240px;
+      position: relative;
+    }
+
+    .table-search input {
+      width: 100%;
+      padding: 0.45rem 0.75rem 0.45rem 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .select-input {
+      padding: 0.45rem 0.75rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .data-table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    .data-table th {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 0.85rem 1.25rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .data-table th:hover {
+      color: var(--accent-cyan);
+    }
+
+    .data-table td {
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr {
+      transition: background var(--transition-fast);
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(0, 242, 254, 0.03);
+    }
+
+    .asset-name-cell {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .asset-primary {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .asset-secondary {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* Badges & Tags */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 50px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .badge-critical { background: rgba(239, 68, 68, 0.15); color: var(--status-critical); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-high { background: rgba(249, 115, 22, 0.15); color: var(--status-high); border: 1px solid rgba(249, 115, 22, 0.3); }
+    .badge-medium { background: rgba(245, 158, 11, 0.15); color: var(--status-medium); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-low { background: rgba(16, 185, 129, 0.15); color: var(--status-low); border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-info { background: rgba(6, 182, 212, 0.15); color: var(--status-info); border: 1px solid rgba(6, 182, 212, 0.3); }
+
+    .table-pagination {
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+
+    .pagination-controls {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .page-btn {
+      padding: 0.3rem 0.6rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .page-btn.active {
+      background: var(--accent-cyan);
+      color: #000;
+      font-weight: 700;
+      border-color: var(--accent-cyan);
+    }
+
+    .grid-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .grid-3col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Key Value Grid */
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-top: 0.75rem;
+    }
+
+    .kv-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .kv-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .kv-value {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    /* DNS Record Cards */
+    .dns-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .dns-card {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .dns-type-tag {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      color: #000;
+      font-weight: 800;
+      font-size: 0.7rem;
+      border-radius: 4px;
+      align-self: flex-start;
+      font-family: var(--font-mono);
+    }
+
+    /* Security Headers Grid */
+    .headers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    .header-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header-name {
+      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+
+    .header-val {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* Tech Badges Grid */
+    .tech-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .tech-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.85rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .tech-chip:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 242, 254, 0.05);
+    }
+
+    /* Risk Score Circle Gauge */
+    .risk-gauge-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .gauge-canvas {
+      width: 180px;
+      height: 180px;
+    }
+
+    .gauge-score-overlay {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .gauge-score {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+
+    .gauge-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-cyan);
+      padding: 0.85rem 1.25rem;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      animation: slideInRight 0.3s ease forwards;
+      min-width: 280px;
+    }
+
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Form Switch Controls */
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 22px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #334155;
+      transition: .3s;
+      border-radius: 34px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-cyan);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    @media (max-width: 992px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .app-container {
+        margin-left: 0;
+      }
+      .menu-toggle {
+        display: block;
+      }
+      .grid-2col, .grid-3col {
+        grid-template-columns: 1fr;
+      }
+      .global-search {
+        width: 180px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .top-header {
+        padding: 0 1rem;
+      }
+      .main-content {
+        padding: 1rem;
+      }
+      .global-search {
+        display: none;
+      }
+      .recon-input-group {
+        flex-direction: column;
+      }
+      .btn-primary {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-container">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">ShadowRecon</span>
+        <span class="brand-tagline">ShadowVector OSINT</span>
+      </div>
+    </div>
+
+    <ul class="nav-list">
+      <li class="nav-label">Core Platform</li>
+      <li class="nav-item active" data-view="dashboard">
+        <a href="#dashboard">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+          Dashboard
+        </a>
+      </li>
+      <li class="nav-item" data-view="recon">
+        <a href="#recon">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+          Recon Engine
+        </a>
+      </li>
+      <li class="nav-item" data-view="assets">
+        <a href="#assets">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+          Assets & Domains
+        </a>
+      </li>
+
+      <li class="nav-label">Intelligence Layers</li>
+      <li class="nav-item" data-view="dns">
+        <a href="#dns">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+          DNS Analysis
+        </a>
+      </li>
+      <li class="nav-item" data-view="certs">
+        <a href="#certs">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          Certificates (SSL)
+        </a>
+      </li>
+      <li class="nav-item" data-view="headers">
+        <a href="#headers">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          Security Headers
+        </a>
+      </li>
+      <li class="nav-item" data-view="tech">
+        <a href="#tech">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+          Tech Stack Mapper
+        </a>
+      </li>
+
+      <li class="nav-label">Reporting & Control</li>
+      <li class="nav-item" data-view="reports">
+        <a href="#reports">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+          Intelligence Reports
+        </a>
+      </li>
+      <li class="nav-item" data-view="settings">
+        <a href="#settings">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          Settings
+        </a>
+      </li>
+    </ul>
+
+    <div class="system-status">
+      <div class="status-indicator">
+        <span class="pulse-dot"></span>
+        <span>SHADOW-NODE ACTIVE</span>
+      </div>
+      <div style="font-size: 0.68rem; color: var(--text-dim); margin-top: 4px;">
+        API Endpoint: v2.4-Ready
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-container">
+    <header class="top-header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menuToggle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="global-search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="globalSearchInput" placeholder="Quick search assets, IPs, CVEs...">
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button class="icon-btn" id="themeToggleBtn" title="Toggle Theme">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="icon-btn" id="notifBtn" title="Notifications">
+          <span class="notification-badge"></span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+
+        <div class="user-profile">
+          <div class="avatar">SV</div>
+          <div class="user-info">
+            <span class="user-name">SecOps Lead</span>
+            <span class="user-role">ShadowVector Org</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+
+      <!-- ================= VIEW: DASHBOARD ================= -->
+      <section id="dashboard" class="view-section active">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">Attack Surface Dashboard</h1>
+            <p class="page-subtitle">Real-time OSINT Discovery & External Risk Assessment</p>
+          </div>
+          <button class="btn-primary" onclick="switchView('recon')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Recon Scan
+          </button>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Total Discovered Assets</span>
+              <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></div>
+            </div>
+            <div class="metric-value" id="cntAssets">2,845</div>
+            <div class="metric-footer">
+              <span class="trend-badge trend-up">↑ +14%</span>
+              <span class="text-dim">vs last 30d</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Active Domains</span>
+              <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+            </div>
+            <div class="metric-value" id="cntDomains">14</div>
+            <div class="metric-footer">
+              <span class="trend-badge trend-neutral">0 new</span>
+              <span class="text-dim">Apex domains</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Discovered Subdomains</span>
+              <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+            </div>
+            <div class="metric-value" id="cntSubdomains">342</div>
+            <div class="metric-footer">
+              <span class="trend-badge trend-up">↑ +28</span>
+              <span class="text-dim">Newly mapped</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Unique Public IPs</span>
+              <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div>
+            </div>
+            <div class="metric-value" id="cntIPs">128</div>
+            <div class="metric-footer">
+              <span class="trend-badge trend-down">↓ -3</span>
+              <span class="text-dim">Cleaned up</span>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Overall Risk Score</span>
+              <div class="metric-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+            </div>
+            <div class="metric-value" style="color: var(--status-high);" id="cntRiskScore">74/100</div>
+            <div class="metric-footer">
+              <span class="badge badge-high">High Risk</span>
+              <span class="text-dim">Requires Review</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Central Recon Search -->
+        <div class="recon-search-panel">
+          <div class="search-panel-header">
+            <h2 class="search-panel-title">Execute Attack Surface Intelligence Scan</h2>
+            <p class="search-panel-desc">Enter any target apex domain or organization identifier for instant passive OSINT enumeration</p>
+          </div>
+          <div class="recon-input-group">
+            <div class="recon-input-wrapper">
+              <svg class="target-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+              <input type="text" id="targetDomainInput" class="recon-input" placeholder="e.g. openai.com, github.com, tesla.com..." value="openai.com">
+            </div>
+            <button class="btn-primary" id="btnStartScan">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Start Recon
+            </button>
+          </div>
+          <div class="quick-targets">
+            <span>Preset Intelligence Targets:</span>
+            <span class="target-chip" onclick="setTarget('openai.com')">openai.com</span>
+            <span class="target-chip" onclick="setTarget('github.com')">github.com</span>
+            <span class="target-chip" onclick="setTarget('tesla.com')">tesla.com</span>
+            <span class="target-chip" onclick="setTarget('cloudflare.com')">cloudflare.com</span>
+          </div>
+        </div>
+
+        <!-- Live Terminal Simulation Console -->
+        <div class="terminal-card">
+          <div class="terminal-header">
+            <div class="terminal-dots">
+              <div class="dot dot-red"></div>
+              <div class="dot dot-yellow"></div>
+              <div class="dot dot-green"></div>
+            </div>
+            <div class="terminal-title">SHADOW-RECON CONSOLE ENGINE v4.2</div>
+            <div style="font-size: 0.7rem; color: var(--status-low);" id="scanStateBadge">READY</div>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="scanProgressBar"></div>
+          </div>
+          <div class="terminal-body" id="terminalConsole">
+            <div class="log-line"><span class="log-time">[00:00:00]</span> <span class="log-prefix">[SYS]</span> Initialized ShadowVector Recon Engine. Select or enter target to execute.</div>
+          </div>
+        </div>
+
+        <!-- Attack Surface Interactive Graph -->
+        <div class="graph-card">
+          <div class="card-header-flex">
+            <div class="card-title-group">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              <h2 class="card-title">Live Attack Surface Topology</h2>
+            </div>
+            <span class="badge badge-info" id="graphTargetLabel">Target: openai.com</span>
+          </div>
+          <div class="canvas-container">
+            <canvas id="attackSurfaceCanvas"></canvas>
+            <div class="graph-legend">
+              <div class="legend-item"><div class="legend-color" style="background:#00f2fe;"></div> Org Apex</div>
+              <div class="legend-item"><div class="legend-color" style="background:#3b82f6;"></div> Domains</div>
+              <div class="legend-item"><div class="legend-color" style="background:#8b5cf6;"></div> Subdomains</div>
+              <div class="legend-item"><div class="legend-color" style="background:#10b981;"></div> Public IPs</div>
+              <div class="legend-item"><div class="legend-color" style="background:#ef4444;"></div> Vulnerability</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Summary Table -->
+        <div class="table-card">
+          <div class="table-toolbar">
+            <h3 class="card-title">Recent Asset Intelligence Findings</h3>
+            <div class="table-search">
+              <input type="text" id="dashTableSearch" placeholder="Filter findings...">
+            </div>
+          </div>
+          <div class="data-table-wrapper">
+            <table class="data-table" id="dashSummaryTable">
+              <thead>
+                <tr>
+                  <th>Target Asset</th>
+                  <th>Asset Type</th>
+                  <th>IP Address</th>
+                  <th>Tech Stack</th>
+                  <th>Risk Tier</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: RECON SCAN ENGINE ================= -->
+      <section id="recon" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">Recon Intelligence Engine</h1>
+            <p class="page-subtitle">Configure passive OSINT pipelines, DNS brute-forcing & SSL Inspection</p>
+          </div>
+        </div>
+
+        <div class="grid-2col">
+          <div class="info-card">
+            <h3 class="card-title" style="margin-bottom: 1rem;">Scan Configuration Presets</h3>
+            <div style="display:flex; flex-direction:column; gap:1rem;">
+              <div class="setting-item">
+                <div>
+                  <div style="font-weight:600;">Passive OSINT & WHOIS Lookup</div>
+                  <div style="font-size:0.75rem; color:var(--text-dim);">Queries SecurityTrails, Shodan, Censys & public CT Logs</div>
+                </div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-item">
+                <div>
+                  <div style="font-weight:600;">DNS Permutation & Subdomain Enum</div>
+                  <div style="font-size:0.75rem; color:var(--text-dim);">Recursively checks wordlists and wildcard DNS responses</div>
+                </div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-item">
+                <div>
+                  <div style="font-weight:600;">SSL/TLS Certificate Chain Analysis</div>
+                  <div style="font-size:0.75rem; color:var(--text-dim);">Inspect SANs, certificate revocation status & cipher strength</div>
+                </div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-item">
+                <div>
+                  <div style="font-weight:600;">HTTP Security Header Audit</div>
+                  <div style="font-size:0.75rem; color:var(--text-dim);">Evaluates HSTS, CSP, X-Frame-Options and CORS policies</div>
+                </div>
+                <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3 class="card-title" style="margin-bottom: 1rem;">Scan Parameters</h3>
+            <div style="display:flex; flex-direction:column; gap:1rem;">
+              <div>
+                <label class="kv-label">Scan Intensity Level</label>
+                <select class="select-input" style="width:100%; margin-top:0.3rem;">
+                  <option>Stealth Passive (Zero Direct Packets)</option>
+                  <option selected>Balanced Enterprise OSINT (Recommended)</option>
+                  <option>Deep Infrastructure Fingerprinting</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="kv-label">Concurrent Threads</label>
+                <select class="select-input" style="width:100%; margin-top:0.3rem;">
+                  <option>10 Threads</option>
+                  <option selected>50 Threads</option>
+                  <option>100 Threads (High Speed)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="kv-label">User-Agent Profile</label>
+                <select class="select-input" style="width:100%; margin-top:0.3rem;">
+                  <option selected>ShadowVector Crawler v2.4 (Default)</option>
+                  <option>Mozilla Chrome Standard Desktop</option>
+                  <option>Custom Enterprise Security Header</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: ASSETS & DOMAINS ================= -->
+      <section id="assets" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">Discovered Assets Inventory</h1>
+            <p class="page-subtitle">Centralized database of mapped domains, subdomains, and public IPs</p>
+          </div>
+          <button class="btn-primary" onclick="exportDataCSV()">Export CSV</button>
+        </div>
+
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="table-search">
+              <input type="text" id="assetsTableSearch" placeholder="Search assets or IPs...">
+            </div>
+            <div class="filter-group">
+              <select class="select-input" id="assetTypeFilter">
+                <option value="ALL">All Types</option>
+                <option value="Apex Domain">Apex Domain</option>
+                <option value="Subdomain">Subdomain</option>
+                <option value="API Endpoint">API Endpoint</option>
+              </select>
+              <select class="select-input" id="assetRiskFilter">
+                <option value="ALL">All Risk Tiers</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="data-table-wrapper">
+            <table class="data-table" id="fullAssetsTable">
+              <thead>
+                <tr>
+                  <th onclick="sortAssetsTable('asset')">Asset Target ↕</th>
+                  <th onclick="sortAssetsTable('type')">Type ↕</th>
+                  <th onclick="sortAssetsTable('ip')">Public IP ↕</th>
+                  <th onclick="sortAssetsTable('tech')">Technologies ↕</th>
+                  <th onclick="sortAssetsTable('risk')">Risk Level ↕</th>
+                  <th>Status</th>
+                  <th>Last Seen</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Populated via script -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-pagination">
+            <span id="assetPaginationInfo">Showing 1 to 10 of 10 assets</span>
+            <div class="pagination-controls">
+              <button class="page-btn active">1</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: DNS ANALYSIS ================= -->
+      <section id="dns" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">DNS Record Intelligence</h1>
+            <p class="page-subtitle">Authoritative DNS mappings, mail server records, and TXT security policies</p>
+          </div>
+        </div>
+
+        <div class="dns-grid" id="dnsContainer">
+          <!-- DNS Cards dynamically injected -->
+        </div>
+      </section>
+
+      <!-- ================= VIEW: CERTIFICATES (SSL/TLS) ================= -->
+      <section id="certs" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">SSL / TLS Certificate Inspector</h1>
+            <p class="page-subtitle">Cryptographic validity, chain of trust, and certificate expiration tracking</p>
+          </div>
+        </div>
+
+        <div class="grid-2col">
+          <div class="info-card" id="certDetailsCard">
+            <div class="card-header-flex">
+              <h3 class="card-title">Certificate Summary</h3>
+              <span class="badge badge-low" id="certStatusBadge">Valid & Active</span>
+            </div>
+            <div class="kv-grid">
+              <div class="kv-item"><span class="kv-label">Subject Common Name</span><span class="kv-value" id="certCN">*.openai.com</span></div>
+              <div class="kv-item"><span class="kv-label">Issuer Org</span><span class="kv-value" id="certIssuer">Cloudflare Inc ECC CA-3</span></div>
+              <div class="kv-item"><span class="kv-label">Valid From</span><span class="kv-value" id="certValidFrom">2026-01-10</span></div>
+              <div class="kv-item"><span class="kv-label">Valid Until</span><span class="kv-value" id="certValidTo">2027-01-10</span></div>
+              <div class="kv-item"><span class="kv-label">Signature Algorithm</span><span class="kv-value">ecdsa-with-SHA384</span></div>
+              <div class="kv-item"><span class="kv-label">TLS Protocol Support</span><span class="kv-value">TLS v1.3 (Enforced)</span></div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3 class="card-title" style="margin-bottom:1rem;">Subject Alternative Names (SANs)</h3>
+            <div id="sanList" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+              <!-- SANs badges -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: SECURITY HEADERS ================= -->
+      <section id="headers" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">HTTP Security Headers Audit</h1>
+            <p class="page-subtitle">Evaluating browser security policies and hardening configurations</p>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="headers-list" id="securityHeadersList">
+            <!-- Headers dynamic list -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: TECH STACK MAPPER ================= -->
+      <section id="tech" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">Technology Stack Fingerprinting</h1>
+            <p class="page-subtitle">Detected web frameworks, server software, CDNs, and security controls</p>
+          </div>
+        </div>
+
+        <div class="grid-2col">
+          <div class="info-card">
+            <h3 class="card-title">Detected Infrastructure & Frameworks</h3>
+            <div class="tech-grid" id="techStackGrid">
+              <!-- Tech chips dynamic -->
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3 class="card-title">Technology Distribution Chart</h3>
+            <div style="height:220px; position:relative; margin-top:1rem;">
+              <canvas id="techChartCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: INTELLIGENCE REPORTS ================= -->
+      <section id="reports" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">Attack Surface Intelligence Report</h1>
+            <p class="page-subtitle">Executive summary & actionable security remediation roadmap</p>
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn-primary" onclick="exportDataJSON()">Export JSON</button>
+            <button class="btn-primary" onclick="window.print()">Print / PDF</button>
+          </div>
+        </div>
+
+        <div class="grid-2col">
+          <div class="info-card">
+            <h3 class="card-title">Executive Summary</h3>
+            <p style="color:var(--text-muted); font-size:0.88rem; margin-top:0.75rem; line-height:1.6;">
+              During the passive OSINT scan of target <strong style="color:var(--accent-cyan);" id="reportTargetName">openai.com</strong>, ShadowRecon identified <strong id="reportAssetCount">12</strong> active public entry points. The target surface exhibits a high degree of cloud consolidation under Cloudflare infrastructure.
+            </p>
+            <div class="kv-grid" style="margin-top:1rem;">
+              <div class="kv-item"><span class="kv-label">Overall Risk Tier</span><span class="kv-value" style="color:var(--status-high);" id="reportRiskTier">HIGH</span></div>
+              <div class="kv-item"><span class="kv-label">Unsecured Endpoints</span><span class="kv-value">2 Subdomains</span></div>
+              <div class="kv-item"><span class="kv-label">Missing Headers</span><span class="kv-value">Content-Security-Policy</span></div>
+              <div class="kv-item"><span class="kv-label">Cert Expiration</span><span class="kv-value">312 Days Remaining</span></div>
+            </div>
+          </div>
+
+          <div class="info-card" style="align-items:center; justify-content:center;">
+            <h3 class="card-title" style="align-self:flex-start;">Security Health Meter</h3>
+            <div class="risk-gauge-container">
+              <canvas id="reportGaugeCanvas" class="gauge-canvas"></canvas>
+              <div class="gauge-score-overlay">
+                <div class="gauge-score" id="reportGaugeVal">74</div>
+                <div class="gauge-label">RISK INDEX</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW: SETTINGS ================= -->
+      <section id="settings" class="view-section">
+        <div class="page-title-bar">
+          <div>
+            <h1 class="page-title">System Settings & Preferences</h1>
+            <p class="page-subtitle">Manage interface preferences, scan options, and sample data</p>
+          </div>
+        </div>
+
+        <div class="info-card" style="max-width: 650px;">
+          <h3 class="card-title" style="margin-bottom: 1rem;">Dashboard & Visuals</h3>
+          <div class="setting-item">
+            <div>
+              <div style="font-weight:600;">Enable UI Animations & Glows</div>
+              <div style="font-size:0.75rem; color:var(--text-dim);">Enable smooth transitions and CSS glow effects</div>
+            </div>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <div style="font-weight:600;">Real-Time Canvas Graph Animation</div>
+              <div style="font-size:0.75rem; color:var(--text-dim);">Animate topology connectors and pulse nodes</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="toggleCanvasAnim" checked><span class="slider"></span></label>
+          </div>
+
+          <div class="setting-item">
+            <div>
+              <div style="font-weight:600;">Demo Data Auto-Refresh</div>
+              <div style="font-size:0.75rem; color:var(--text-dim);">Simulate background OSINT discovery events</div>
+            </div>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    
+    // Comprehensive Target Datasets
+    const TARGET_DATASETS = {
+      "openai.com": {
+        domain: "openai.com",
+        orgName: "OpenAI Inc.",
+        riskScore: 74,
+        totalAssets: 342,
+        ips: ["104.18.2.11", "104.18.3.11", "172.64.155.249"],
+        assets: [
+          { name: "openai.com", type: "Apex Domain", ip: "104.18.2.11", tech: "Cloudflare, Next.js", risk: "LOW", status: "Active", lastSeen: "Just now" },
+          { name: "api.openai.com", type: "API Endpoint", ip: "104.18.3.11", tech: "Cloudflare, Node.js", risk: "MEDIUM", status: "Active", lastSeen: "2 mins ago" },
+          { name: "chatgpt.com", type: "Subdomain", ip: "172.64.155.249", tech: "Cloudflare, React, WebSockets", risk: "LOW", status: "Active", lastSeen: "5 mins ago" },
+          { name: "dev-portal.openai.com", type: "Subdomain", ip: "104.18.4.99", tech: "Nginx, Python/FastAPI", risk: "HIGH", status: "Flagged", lastSeen: "12 mins ago" },
+          { name: "staging-api.openai.com", type: "Subdomain", ip: "198.51.100.42", tech: "Docker, Kubernetes", risk: "CRITICAL", status: "Vulnerable", lastSeen: "1 hour ago" },
+          { name: "auth.openai.com", type: "Subdomain", ip: "104.18.5.12", tech: "Auth0, Cloudflare WAF", risk: "LOW", status: "Active", lastSeen: "10 mins ago" }
+        ],
+        dns: [
+          { type: "A", value: "104.18.2.11", ttl: "300s", status: "Valid" },
+          { type: "AAAA", value: "2606:4700:3038::6812:20b", ttl: "300s", status: "Valid" },
+          { type: "MX", value: "10 feedback-smtp.us-east-1.amazonses.com", ttl: "3600s", status: "Protected" },
+          { type: "TXT", value: "v=spf1 include:amazonses.com include:_spf.google.com ~all", ttl: "3600s", status: "SPF Compliant" },
+          { type: "NS", value: "ns3.cloudflare.com", ttl: "86400s", status: "Authoritative" }
+        ],
+        cert: {
+          cn: "*.openai.com",
+          issuer: "Cloudflare Inc ECC CA-3",
+          validFrom: "2026-01-10",
+          validTo: "2027-01-10",
+          sans: ["openai.com", "*.openai.com", "chatgpt.com", "*.chatgpt.com"]
+        },
+        headers: [
+          { name: "Strict-Transport-Security (HSTS)", val: "max-age=31536000; includeSubDomains; preload", status: "GOOD" },
+          { name: "Content-Security-Policy (CSP)", val: "default-src 'self' https:; script-src 'self' 'unsafe-inline'", status: "WARN" },
+          { name: "X-Frame-Options", val: "DENY", status: "GOOD" },
+          { name: "X-Content-Type-Options", val: "nosniff", status: "GOOD" },
+          { name: "Referrer-Policy", val: "strict-origin-when-cross-origin", status: "GOOD" },
+          { name: "Permissions-Policy", val: "geolocation=(), camera=(), microphone=()", status: "GOOD" }
+        ],
+        tech: ["Cloudflare CDN", "Next.js Framework", "React 18", "Node.js API Engine", "Python / PyTorch", "Docker Containers", "Amazon SES Mail"]
+      },
+      "github.com": {
+        domain: "github.com",
+        orgName: "GitHub Inc / Microsoft",
+        riskScore: 32,
+        totalAssets: 1250,
+        ips: ["140.82.121.4", "140.82.121.3"],
+        assets: [
+          { name: "github.com", type: "Apex Domain", ip: "140.82.121.4", tech: "Ruby on Rails, Fastly", risk: "LOW", status: "Active", lastSeen: "Just now" },
+          { name: "api.github.com", type: "API Endpoint", ip: "140.82.121.6", tech: "Go, Kubernetes", risk: "LOW", status: "Active", lastSeen: "1 min ago" },
+          { name: "raw.githubusercontent.com", type: "Subdomain", ip: "151.101.0.133", tech: "Fastly CDN, Varnish", risk: "LOW", status: "Active", lastSeen: "3 mins ago" },
+          { name: "gist.github.com", type: "Subdomain", ip: "140.82.121.4", tech: "Ruby on Rails", risk: "LOW", status: "Active", lastSeen: "15 mins ago" }
+        ],
+        dns: [
+          { type: "A", value: "140.82.121.4", ttl: "60s", status: "Valid" },
+          { type: "MX", value: "10 alt1.aspmx.l.google.com", ttl: "300s", status: "Protected" },
+          { type: "TXT", value: "v=spf1 include:mail.github.com ~all", ttl: "300s", status: "SPF Compliant" }
+        ],
+        cert: {
+          cn: "github.com",
+          issuer: "DigiCert TLS RSA SHA256 2020 CA1",
+          validFrom: "2025-11-01",
+          validTo: "2026-11-15",
+          sans: ["github.com", "www.github.com"]
+        },
+        headers: [
+          { name: "Strict-Transport-Security (HSTS)", val: "max-age=31536000; includeSubDomains", status: "GOOD" },
+          { name: "Content-Security-Policy (CSP)", val: "default-src 'none'; style-src 'unsafe-inline'", status: "GOOD" },
+          { name: "X-Frame-Options", val: "deny", status: "GOOD" }
+        ],
+        tech: ["Ruby on Rails", "Fastly Edge", "Go Microservices", "GraphQL Engine", "MySQL High Availability"]
+      },
+      "tesla.com": {
+        domain: "tesla.com",
+        orgName: "Tesla Motors Inc.",
+        riskScore: 58,
+        totalAssets: 680,
+        ips: ["205.234.27.220", "104.94.120.15"],
+        assets: [
+          { name: "tesla.com", type: "Apex Domain", ip: "205.234.27.220", tech: "Akamai CDN, Drupal", risk: "LOW", status: "Active", lastSeen: "4 mins ago" },
+          { name: "auth.tesla.com", type: "Subdomain", ip: "104.94.120.15", tech: "OAuth2 Server", risk: "MEDIUM", status: "Active", lastSeen: "8 mins ago" },
+          { name: "supercharge.tesla.com", type: "Subdomain", ip: "205.234.27.225", tech: "Node.js, Express", risk: "LOW", status: "Active", lastSeen: "20 mins ago" }
+        ],
+        dns: [
+          { type: "A", value: "205.234.27.220", ttl: "300s", status: "Valid" },
+          { type: "TXT", value: "v=spf1 include:spf.protection.outlook.com ~all", ttl: "3600s", status: "SPF Compliant" }
+        ],
+        cert: {
+          cn: "www.tesla.com",
+          issuer: "Sectigo RSA Organization Validation",
+          validFrom: "2026-02-01",
+          validTo: "2027-02-01",
+          sans: ["tesla.com", "www.tesla.com", "auth.tesla.com"]
+        },
+        headers: [
+          { name: "Strict-Transport-Security (HSTS)", val: "max-age=15552000", status: "WARN" },
+          { name: "Content-Security-Policy (CSP)", val: "Not configured on apex", status: "CRIT" }
+        ],
+        tech: ["Akamai Edge", "Drupal CMS", "React Frontend", "Apache HTTPd"]
+      }
+    };
+
+    // Global Active State
+    let currentTarget = "openai.com";
+    let isScanning = false;
+    let canvasAnimationId = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initNavigation();
+      initThemeToggle();
+      initReconScanEngine();
+      initCanvasTopology();
+      loadTargetData(currentTarget);
+      initCharts();
+
+      // Mobile Menu Toggle
+      document.getElementById("menuToggle").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.toggle("open");
+      });
+    });
+
+    // Navigation Switcher
+    function initNavigation() {
+      const navItems = document.querySelectorAll(".nav-item");
+      navItems.forEach(item => {
+        item.addEventListener("click", (e) => {
+          e.preventDefault();
+          const viewId = item.getAttribute("data-view");
+          switchView(viewId);
+          
+          if (window.innerWidth <= 992) {
+            document.getElementById("sidebar").classList.remove("open");
+          }
+        });
+      });
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+
+      const targetNav = document.querySelector(`.nav-item[data-view="${viewId}"]`);
+      const targetView = document.getElementById(viewId);
+
+      if (targetNav) targetNav.classList.add("active");
+      if (targetView) targetView.classList.add("active");
+
+      showToast(`Navigated to ${viewId.toUpperCase()} module`);
+    }
+
+    function initThemeToggle() {
+      const btn = document.getElementById("themeToggleBtn");
+      btn.addEventListener("click", () => {
+        const currentTheme = document.body.getAttribute("data-theme");
+        const newTheme = currentTheme === "light" ? "dark" : "light";
+        document.body.setAttribute("data-theme", newTheme);
+        showToast(`Switched theme mode to ${newTheme.toUpperCase()}`);
+      });
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.innerHTML = `
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateX(100%)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function setTarget(domain) {
+      document.getElementById("targetDomainInput").value = domain;
+      startReconScan(domain);
+    }
+
+    function initReconScanEngine() {
+      document.getElementById("btnStartScan").addEventListener("click", () => {
+        const inputVal = document.getElementById("targetDomainInput").value.trim();
+        if (!inputVal) {
+          showToast("Please enter a valid target domain!", "error");
+          return;
+        }
+        startReconScan(inputVal);
+      });
+    }
+
+    function startReconScan(target) {
+      if (isScanning) return;
+      isScanning = true;
+
+      const consoleEl = document.getElementById("terminalConsole");
+      const progressBar = document.getElementById("scanProgressBar");
+      const stateBadge = document.getElementById("scanStateBadge");
+
+      consoleEl.innerHTML = "";
+      progressBar.style.width = "0%";
+      stateBadge.innerText = "SCANNING...";
+      stateBadge.style.color = "var(--status-medium)";
+
+      const dataset = TARGET_DATASETS[target] || generateDynamicTarget(target);
+      currentTarget = target;
+
+      const logs = [
+        `[SYS] Initializing ShadowVector Recon Engine pipeline for [${target}]...`,
+        `[+] Resolving Apex DNS records and Nameservers...`,
+        `[+] Performing CT Log Certificate Transparency search...`,
+        `[+] Discovering subdomains via passive OSINT feeds...`,
+        `[!] Detected ${dataset.assets.length} active public surface endpoints.`,
+        `[+] Fingerprinting SSL/TLS Cryptographic parameters...`,
+        `[+] Analyzing HTTP Security Header policies & CORS configs...`,
+        `[+] Building Attack Surface Graph Topology...`,
+        `[SUCCESS] Recon scan successfully completed for target: ${target}`
+      ];
+
+      let step = 0;
+      const interval = setInterval(() => {
+        if (step < logs.length) {
+          const timeStr = new Date().toLocaleTimeString();
+          const line = document.createElement("div");
+          line.className = "log-line";
+          
+          let prefixClass = "log-info";
+          if (logs[step].includes("[!]")) prefixClass = "log-warning";
+          if (logs[step].includes("[SUCCESS]")) prefixClass = "log-success";
+
+          line.innerHTML = `<span class="log-time">[${timeStr}]</span> <span class="${prefixClass}">${logs[step]}</span>`;
+          consoleEl.appendChild(line);
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+
+          step++;
+          progressBar.style.width = `${Math.floor((step / logs.length) * 100)}%`;
+        } else {
+          clearInterval(interval);
+          isScanning = false;
+          stateBadge.innerText = "COMPLETED";
+          stateBadge.style.color = "var(--status-low)";
+          
+          loadTargetData(currentTarget);
+          showToast(`Recon scan complete for ${target}`);
+        }
+      }, 450);
+    }
+
+    function generateDynamicTarget(domain) {
+      return {
+        domain: domain,
+        orgName: `${domain.split('.')[0].toUpperCase()} Corp`,
+        riskScore: Math.floor(Math.random() * 40) + 40,
+        totalAssets: 150,
+        ips: ["192.0.2.10", "192.0.2.11"],
+        assets: [
+          { name: domain, type: "Apex Domain", ip: "192.0.2.10", tech: "Nginx, Cloudflare", risk: "LOW", status: "Active", lastSeen: "Just now" },
+          { name: `api.${domain}`, type: "API Endpoint", ip: "192.0.2.11", tech: "Node.js, Express", risk: "MEDIUM", status: "Active", lastSeen: "1 min ago" }
+        ],
+        dns: [
+          { type: "A", value: "192.0.2.10", ttl: "300s", status: "Valid" },
+          { type: "TXT", value: "v=spf1 ~all", ttl: "3600s", status: "SPF Configured" }
+        ],
+        cert: {
+          cn: `*.${domain}`,
+          issuer: "Let's Encrypt Authority X3",
+          validFrom: "2026-01-01",
+          validTo: "2026-04-01",
+          sans: [domain, `*.${domain}`]
+        },
+        headers: [
+          { name: "Strict-Transport-Security (HSTS)", val: "max-age=31536000", status: "GOOD" }
+        ],
+        tech: ["Nginx Web Server", "Node.js Platform", "Docker"]
+      };
+    }
+
+    function loadTargetData(targetKey) {
+      const data = TARGET_DATASETS[targetKey] || generateDynamicTarget(targetKey);
+
+      // Metrics
+      document.getElementById("cntAssets").innerText = data.assets.length * 18;
+      document.getElementById("cntDomains").innerText = "1";
+      document.getElementById("cntSubdomains").innerText = data.assets.length;
+      document.getElementById("cntIPs").innerText = data.ips.length;
+      document.getElementById("cntRiskScore").innerText = `${data.riskScore}/100`;
+
+      // Label Update
+      document.getElementById("graphTargetLabel").innerText = `Target: ${data.domain}`;
+      document.getElementById("reportTargetName").innerText = data.domain;
+
+      // Summary Table
+      const summaryBody = document.querySelector("#dashSummaryTable tbody");
+      summaryBody.innerHTML = "";
+      data.assets.forEach(asset => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <div class="asset-name-cell">
+              <span class="asset-primary">${asset.name}</span>
+              <span class="asset-secondary">Mapped Target</span>
+            </div>
+          </td>
+          <td>${asset.type}</td>
+          <td><code style="font-family:var(--font-mono);">${asset.ip}</code></td>
+          <td>${asset.tech}</td>
+          <td><span class="badge badge-${asset.risk.toLowerCase()}">${asset.risk}</span></td>
+          <td><span style="color:var(--status-low);">● ${asset.status}</span></td>
+        `;
+        summaryBody.appendChild(tr);
+      });
+
+      // Full Assets Table
+      const fullAssetsBody = document.querySelector("#fullAssetsTable tbody");
+      fullAssetsBody.innerHTML = "";
+      data.assets.forEach(asset => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${asset.name}</strong></td>
+          <td>${asset.type}</td>
+          <td><code style="font-family:var(--font-mono);">${asset.ip}</code></td>
+          <td>${asset.tech}</td>
+          <td><span class="badge badge-${asset.risk.toLowerCase()}">${asset.risk}</span></td>
+          <td>${asset.status}</td>
+          <td>${asset.lastSeen}</td>
+        `;
+        fullAssetsBody.appendChild(tr);
+      });
+
+      // DNS Cards
+      const dnsContainer = document.getElementById("dnsContainer");
+      dnsContainer.innerHTML = "";
+      data.dns.forEach(rec => {
+        const card = document.createElement("div");
+        card.className = "dns-card";
+        card.innerHTML = `
+          <div class="dns-type-tag">${rec.type}</div>
+          <div style="font-family:var(--font-mono); font-size:0.85rem; font-weight:600; word-break:break-all;">${rec.value}</div>
+          <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-dim);">
+            <span>TTL: ${rec.ttl}</span>
+            <span style="color:var(--status-low);">${rec.status}</span>
+          </div>
+        `;
+        dnsContainer.appendChild(card);
+      });
+
+      // Cert Inspector
+      document.getElementById("certCN").innerText = data.cert.cn;
+      document.getElementById("certIssuer").innerText = data.cert.issuer;
+      document.getElementById("certValidFrom").innerText = data.cert.validFrom;
+      document.getElementById("certValidTo").innerText = data.cert.validTo;
+
+      const sanList = document.getElementById("sanList");
+      sanList.innerHTML = "";
+      data.cert.sans.forEach(san => {
+        const chip = document.createElement("span");
+        chip.className = "tech-chip";
+        chip.innerText = san;
+        sanList.appendChild(chip);
+      });
+
+      // Security Headers List
+      const headersList = document.getElementById("securityHeadersList");
+      headersList.innerHTML = "";
+      data.headers.forEach(h => {
+        const row = document.createElement("div");
+        row.className = "header-row";
+        const badgeClass = h.status === "GOOD" ? "badge-low" : h.status === "WARN" ? "badge-medium" : "badge-critical";
+        row.innerHTML = `
+          <div class="header-info">
+            <span class="header-name">${h.name}</span>
+            <span class="header-val">${h.val}</span>
+          </div>
+          <span class="badge ${badgeClass}">${h.status}</span>
+        `;
+        headersList.appendChild(row);
+      });
+
+      // Tech Badges
+      const techGrid = document.getElementById("techStackGrid");
+      techGrid.innerHTML = "";
+      data.tech.forEach(t => {
+        const chip = document.createElement("div");
+        chip.className = "tech-chip";
+        chip.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>${t}</span>
+        `;
+        techGrid.appendChild(chip);
+      });
+
+      // Update Topology Graph Nodes
+      updateGraphTopology(data);
+
+      // Render Gauges
+      drawRiskGauge(data.riskScore);
+    }
+
+    let nodes = [];
+    let links = [];
+
+    function initCanvasTopology() {
+      const canvas = document.getElementById("attackSurfaceCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function resizeCanvas() {
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      // Canvas Loop
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Links
+        links.forEach(link => {
+          const source = nodes.find(n => n.id === link.source);
+          const target = nodes.find(n => n.id === link.target);
+
+          if (source && target) {
+            ctx.beginPath();
+            ctx.moveTo(source.x, source.y);
+            ctx.lineTo(target.x, target.y);
+            ctx.strokeStyle = "rgba(0, 242, 254, 0.15)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Animated pulsing data particle along connection
+            const time = Date.now() * 0.002;
+            const progress = (time + source.id.length) % 1;
+            const px = source.x + (target.x - source.x) * progress;
+            const py = source.y + (target.y - source.y) * progress;
+
+            ctx.beginPath();
+            ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#00f2fe";
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = "#00f2fe";
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        });
+
+        // Draw Nodes
+        nodes.forEach(node => {
+          // Subtle floating motion
+          node.x += Math.sin(Date.now() * 0.001 + node.id.length) * 0.15;
+          node.y += Math.cos(Date.now() * 0.001 + node.id.length) * 0.15;
+
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+          ctx.fillStyle = node.color;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = node.color;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Node Outline Ring
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, node.radius + 3, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Label
+          ctx.font = "10px Inter";
+          ctx.fillStyle = "#94a3b8";
+          ctx.textAlign = "center";
+          ctx.fillText(node.label, node.x, node.y + node.radius + 14);
+        });
+
+        canvasAnimationId = requestAnimationFrame(animate);
+      }
+
+      animate();
+    }
+
+    function updateGraphTopology(data) {
+      const canvas = document.getElementById("attackSurfaceCanvas");
+      const width = canvas.width || 600;
+      const height = canvas.height || 380;
+
+      const cx = width / 2;
+      const cy = height / 2;
+
+      nodes = [
+        { id: "root", label: data.domain, radius: 14, color: "#00f2fe", x: cx, y: cy }
+      ];
+      links = [];
+
+      data.assets.forEach((asset, idx) => {
+        const angle = (idx / data.assets.length) * Math.PI * 2;
+        const radius = 110;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+
+        const nodeId = `asset_${idx}`;
+        const color = asset.risk === "CRITICAL" ? "#ef4444" : asset.risk === "HIGH" ? "#f97316" : "#8b5cf6";
+
+        nodes.push({ id: nodeId, label: asset.name, radius: 8, color: color, x: x, y: y });
+        links.push({ source: "root", target: nodeId });
+      });
+    }
+
+    function drawRiskGauge(score) {
+      const canvas = document.getElementById("reportGaugeCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = 180;
+      canvas.height = 180;
+      ctx.clearRect(0, 0, 180, 180);
+
+      const cx = 90;
+      const cy = 90;
+      const radius = 70;
+
+      // Background Track
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, Math.PI * 0.75, Math.PI * 2.25);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 12;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      // Gauge Progress Arc
+      const endAngle = Math.PI * 0.75 + (score / 100) * (Math.PI * 1.5);
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, Math.PI * 0.75, endAngle);
+      ctx.strokeStyle = score > 70 ? "#ef4444" : score > 40 ? "#f97316" : "#10b981";
+      ctx.lineWidth = 12;
+      ctx.lineCap = "round";
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = ctx.strokeStyle;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      document.getElementById("reportGaugeVal").innerText = score;
+    }
+
+    function initCharts() {
+      const canvas = document.getElementById("techChartCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+
+      const techData = [
+        { label: "CDN / Edge", val: 35, color: "#00f2fe" },
+        { label: "Frameworks", val: 25, color: "#3b82f6" },
+        { label: "Web Servers", val: 20, color: "#8b5cf6" },
+        { label: "APIs & Auth", val: 20, color: "#10b981" }
+      ];
+
+      let startAngle = 0;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = 65;
+
+      techData.forEach(item => {
+        const sliceAngle = (item.val / 100) * (Math.PI * 2);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, startAngle + sliceAngle);
+        ctx.lineTo(cx, cy);
+        ctx.fillStyle = item.color;
+        ctx.fill();
+        startAngle += sliceAngle;
+      });
+
+      // Inner Hole
+      ctx.beginPath();
+      ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+      ctx.fillStyle = "#141b2d";
+      ctx.fill();
+    }
+
+    function exportDataCSV() {
+      const data = TARGET_DATASETS[currentTarget] || generateDynamicTarget(currentTarget);
+      let csvContent = "data:text/csv;charset=utf-8,Asset Name,Type,IP Address,Technology,Risk Tier,Status\n";
+
+      data.assets.forEach(a => {
+        csvContent += `"${a.name}","${a.type}","${a.ip}","${a.tech}","${a.risk}","${a.status}"\n`;
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `ShadowRecon_${currentTarget}_Assets.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast("CSV Intelligence Asset report downloaded");
+    }
+
+    function exportDataJSON() {
+      const data = TARGET_DATASETS[currentTarget] || generateDynamicTarget(currentTarget);
+      const jsonStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+      const link = document.createElement("a");
+      link.setAttribute("href", jsonStr);
+      link.setAttribute("download", `ShadowRecon_${currentTarget}_Intelligence.json`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast("JSON Security Export generated and downloaded");
+    }
+  </script>
+</body>
+</html>
